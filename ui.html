@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #1e1e1e;
+        color: #e0e0e0;
+        padding: 16px;
+        font-size: 13px;
+      }
+
+      h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: #fff;
+      }
+
+      .status {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+      }
+
+      .status.error {
+        color: #f24822;
+      }
+
+      .name-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+        align-items: center;
+      }
+
+      .name-row label {
+        font-weight: 500;
+        white-space: nowrap;
+        color: #b0b0b0;
+      }
+
+      .name-row input {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid #444;
+        border-radius: 6px;
+        background: #2c2c2c;
+        color: #fff;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+
+      .name-row input:focus {
+        border-color: #0d99ff;
+      }
+
+      .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 8px;
+        margin-bottom: 16px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .preview-grid::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .preview-grid::-webkit-scrollbar-thumb {
+        background: #555;
+        border-radius: 2px;
+      }
+
+      .preview-item {
+        position: relative;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: border-color 0.15s;
+        background: #2c2c2c;
+      }
+
+      .preview-item:hover {
+        border-color: #555;
+      }
+
+      .preview-item.selected {
+        border-color: #0d99ff;
+      }
+
+      .preview-item img {
+        width: 100%;
+        display: block;
+      }
+
+      .preview-item .badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      .preview-item .frame-name {
+        font-size: 10px;
+        padding: 4px 6px;
+        color: #999;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .info {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 12px;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      button {
+        padding: 8px 20px;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+
+      button:hover {
+        opacity: 0.85;
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: #0d99ff;
+        color: #fff;
+      }
+
+      .btn-secondary {
+        background: #3c3c3c;
+        color: #ccc;
+      }
+
+      .btn-refresh {
+        background: #3c3c3c;
+        color: #ccc;
+        padding: 8px 12px;
+      }
+
+      .quality-section {
+        margin-bottom: 14px;
+      }
+
+      .quality-section label {
+        font-weight: 500;
+        color: #b0b0b0;
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .quality-options {
+        display: flex;
+        gap: 6px;
+      }
+
+      .quality-btn {
+        flex: 1;
+        padding: 8px 4px;
+        border: 2px solid #444;
+        border-radius: 8px;
+        background: #2c2c2c;
+        color: #ccc;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.15s;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .quality-btn:hover {
+        border-color: #666;
+        background: #353535;
+      }
+
+      .quality-btn.active {
+        border-color: #0d99ff;
+        background: #1a3a5c;
+        color: #fff;
+      }
+
+      .quality-btn .q-label {
+        font-weight: 600;
+        font-size: 13px;
+        display: block;
+      }
+
+      .quality-btn .q-size {
+        color: #888;
+        font-size: 10px;
+        display: block;
+        margin-top: 2px;
+      }
+
+      .quality-btn.active .q-size {
+        color: #6cb8ff;
+      }
+
+      .progress {
+        width: 100%;
+        height: 4px;
+        background: #333;
+        border-radius: 2px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        display: none;
+      }
+
+      .progress .bar {
+        height: 100%;
+        background: #0d99ff;
+        border-radius: 2px;
+        transition: width 0.3s;
+        width: 0%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading" class="status">
+      <p>Loading selected frames...</p>
+      <p id="loadingStatus" style="margin-top: 8px; font-size: 11px; color: #666"></p>
+    </div>
+
+    <div id="main" style="display: none">
+      <h2>contant.io - Frames to PDF</h2>
+
+      <div class="name-row">
+        <label>File name:</label>
+        <input type="text" id="filename" placeholder="my-export" />
+        <span style="color: #666">.pdf</span>
+        <button class="btn-refresh" id="refreshBtn" title="Refresh selection">
+          ↻
+        </button>
+      </div>
+
+      <div class="info" id="info"></div>
+
+      <div class="quality-section">
+        <label>PDF Quality:</label>
+        <div class="quality-options" id="qualityOptions">
+          <div class="quality-btn" data-quality="0.5" data-label="Low">
+            <span class="q-label">Low</span>
+            <span class="q-size" id="size-low">---</span>
+          </div>
+          <div class="quality-btn" data-quality="0.7" data-label="Medium">
+            <span class="q-label">Medium</span>
+            <span class="q-size" id="size-medium">---</span>
+          </div>
+          <div class="quality-btn active" data-quality="0.85" data-label="High">
+            <span class="q-label">High</span>
+            <span class="q-size" id="size-high">---</span>
+          </div>
+          <div class="quality-btn" data-quality="0.95" data-label="Max">
+            <span class="q-label">Max</span>
+            <span class="q-size" id="size-max">---</span>
+          </div>
+          <div class="quality-btn" data-quality="1" data-label="Lossless">
+            <span class="q-label">Lossless</span>
+            <span class="q-size" id="size-lossless">---</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-grid" id="grid"></div>
+      <div class="progress" id="progress">
+        <div class="bar" id="progressBar"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="cancelBtn">Cancel</button>
+        <button class="btn-primary" id="exportBtn">Export PDF</button>
+      </div>
+    </div>
+
+    <div id="nosel" class="status error" style="display: none">
+      <p style="font-size: 24px; margin-bottom: 8px">⚠️</p>
+      <p>Select some frames first, then run the plugin.</p>
+      <br />
+      <button class="btn-refresh" id="retryBtn">↻ Retry</button>
+    </div>
+
+    <!-- jsPDF from CDN bundled inline (UMD) -->
+    <script>
+      // We'll load jsPDF dynamically since Figma plugins can inline scripts
+      // Using a minimal approach: build PDF manually or embed jsPDF
+
+      // Inline jsPDF loader — fetching from the plugin sandbox
+      // Since network is restricted, we'll implement a minimal PDF builder
+
+      class SimplePDF {
+        constructor() {
+          this.pages = [];
+        }
+
+        addPage(imageDataUrl, width, height, isPng) {
+          this.pages.push({ img: imageDataUrl, width, height, isPng: !!isPng });
+        }
+
+        // Build a valid PDF with JPG images
+        generate() {
+          let objects = [];
+          let objectOffsets = [];
+          let output = "";
+          let currentObj = 0;
+
+          function addObject(content) {
+            currentObj++;
+            objectOffsets.push(output.length);
+            output += `${currentObj} 0 obj\n${content}\nendobj\n`;
+            return currentObj;
+          }
+
+          output = "%PDF-1.4\n";
+
+          // We'll collect page refs and image refs
+          const pageRefs = [];
+          const imgObjects = [];
+
+          // First pass: add images
+          for (let i = 0; i < this.pages.length; i++) {
+            const page = this.pages[i];
+            const jpgBinary = atob(page.jpg.split(",")[1]);
+            const jpgBytes = new Uint8Array(jpgBinary.length);
+            for (let j = 0; j < jpgBinary.length; j++) {
+              jpgBytes[j] = jpgBinary.charCodeAt(j);
+            }
+
+            // Image XObject
+            const imgRef = addObject(
+              `<< /Type /XObject /Subtype /Image /Width ${Math.round(page.width * 2)} /Height ${Math.round(page.height * 2)} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`
+            );
+
+            // Append binary data directly
+            const beforeBinary = output;
+            // We need to handle binary properly
+            imgObjects.push({
+              ref: imgRef,
+              bytes: jpgBytes,
+              width: page.width,
+              height: page.height,
+            });
+          }
+
+          // This simple approach has issues with binary. Let's use a proper approach.
+          // Reset and use ArrayBuffer-based PDF construction
+          return this.generateBinary();
+        }
+
+        generateBinary() {
+          const encoder = new TextEncoder();
+          const chunks = [];
+          let offset = 0;
+          const offsets = [];
+          let objNum = 0;
+
+          function write(str) {
+            const bytes = encoder.encode(str);
+            chunks.push(bytes);
+            offset += bytes.length;
+          }
+
+          function writeBytes(bytes) {
+            chunks.push(bytes);
+            offset += bytes.length;
+          }
+
+          function startObj() {
+            objNum++;
+            offsets.push(offset);
+            write(`${objNum} 0 obj\n`);
+            return objNum;
+          }
+
+          function endObj() {
+            write("endobj\n");
+          }
+
+          write("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
+
+          // Prepare page data
+          const pageData = [];
+          const imageStartObj = objNum + 3; // catalog=1, pages=2, then images+pages
+
+          // Calculate object numbers
+          // For each page: 1 image obj + 1 image stream is combined, 1 page obj, 1 content stream
+          // Actually: per page = image_xobject(1) + page(1) + content_stream(1) = 3 objects per page
+          // Plus catalog(1) + pages(1) = 2 global objects
+
+          // Let's pre-calculate
+          const pagesObjNum = 2;
+          const perPage = 3; // image, page, content
+          const pageObjNums = [];
+          const imgObjNums = [];
+          const contentObjNums = [];
+
+          for (let i = 0; i < this.pages.length; i++) {
+            imgObjNums.push(3 + i * perPage);
+            pageObjNums.push(3 + i * perPage + 1);
+            contentObjNums.push(3 + i * perPage + 2);
+          }
+
+          // 1. Catalog
+          startObj();
+          write(
+            `<< /Type /Catalog /Pages ${pagesObjNum} 0 R >>\n`
+          );
+          endObj();
+
+          // 2. Pages
+          startObj();
+          const pageRefs = pageObjNums.map((n) => `${n} 0 R`).join(" ");
+          write(
+            `<< /Type /Pages /Kids [${pageRefs}] /Count ${this.pages.length} >>\n`
+          );
+          endObj();
+
+          // 3+ Per page objects
+          for (let i = 0; i < this.pages.length; i++) {
+            const pg = this.pages[i];
+            const imgBinary = atob(pg.img.split(",")[1]);
+            const imgBytes = new Uint8Array(imgBinary.length);
+            for (let j = 0; j < imgBinary.length; j++) {
+              imgBytes[j] = imgBinary.charCodeAt(j);
+            }
+
+            // Points (1 point = 1/72 inch). Use frame dimensions directly as points.
+            const pw = pg.width * 0.75; // px to pt approx
+            const ph = pg.height * 0.75;
+
+            // Get actual pixel dimensions from the JPG header
+            // Parse JPG SOF0 marker for width/height
+            let pixW = Math.round(pg.width * 3);
+            let pixH = Math.round(pg.height * 3);
+            // Scan for SOF0 (0xFF 0xC0) marker in JPEG
+            for (let k = 0; k < imgBytes.length - 9; k++) {
+              if (imgBytes[k] === 0xFF && (imgBytes[k+1] === 0xC0 || imgBytes[k+1] === 0xC2)) {
+                pixH = (imgBytes[k+5] << 8) | imgBytes[k+6];
+                pixW = (imgBytes[k+7] << 8) | imgBytes[k+8];
+                break;
+              }
+            }
+
+            startObj();
+            write(
+              `<< /Type /XObject /Subtype /Image /Width ${pixW} /Height ${pixH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\n`
+            );
+            write("stream\n");
+            writeBytes(imgBytes);
+            write("\nendstream\n");
+            endObj();
+
+            // Page
+            startObj();
+            write(
+              `<< /Type /Page /Parent ${pagesObjNum} 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}] /Contents ${contentObjNums[i]} 0 R /Resources << /XObject << /Img${i} ${imgObjNums[i]} 0 R >> >> >>\n`
+            );
+            endObj();
+
+            // Content stream
+            const contentStr = `q ${pw.toFixed(2)} 0 0 ${ph.toFixed(2)} 0 0 cm /Img${i} Do Q`;
+            startObj();
+            write(
+              `<< /Length ${contentStr.length} >>\nstream\n${contentStr}\nendstream\n`
+            );
+            endObj();
+          }
+
+          // XRef
+          const xrefOffset = offset;
+          write("xref\n");
+          write(`0 ${objNum + 1}\n`);
+          write("0000000000 65535 f \n");
+          for (let i = 0; i < offsets.length; i++) {
+            write(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+          }
+
+          write("trailer\n");
+          write(
+            `<< /Size ${objNum + 1} /Root 1 0 R >>\n`
+          );
+          write("startxref\n");
+          write(`${xrefOffset}\n`);
+          write("%%EOF\n");
+
+          // Merge all chunks
+          const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+          const result = new Uint8Array(totalLen);
+          let pos = 0;
+          for (const chunk of chunks) {
+            result.set(chunk, pos);
+            pos += chunk.length;
+          }
+          return result;
+        }
+      }
+
+      // State
+      let frameImages = [];
+      let selectedIndices = new Set();
+      let currentQuality = 0.85;
+      let sizeCache = {}; // quality -> total bytes
+
+      // Elements
+      const loadingEl = document.getElementById("loading");
+      const mainEl = document.getElementById("main");
+      const noselEl = document.getElementById("nosel");
+      const gridEl = document.getElementById("grid");
+      const infoEl = document.getElementById("info");
+      const filenameEl = document.getElementById("filename");
+      const exportBtn = document.getElementById("exportBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const retryBtn = document.getElementById("retryBtn");
+      const progressEl = document.getElementById("progress");
+      const progressBar = document.getElementById("progressBar");
+
+      // Convert Uint8Array to data URL
+      function bytesToDataUrl(bytes, format) {
+        let binary = "";
+        const chunk = 8192;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(
+            null,
+            bytes.slice(i, i + chunk)
+          );
+        }
+        const mime = format === "png" ? "image/png" : "image/jpeg";
+        return "data:" + mime + ";base64," + btoa(binary);
+      }
+
+      // Convert PNG data URL to JPG data URL via canvas
+      function pngToJpg(pngDataUrl, quality) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            // Fill white background (JPG has no transparency)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/jpeg", quality || 0.92));
+          };
+          img.src = pngDataUrl;
+        });
+      }
+
+      // Handle messages from plugin code
+      window.onmessage = (event) => {
+        const msg = event.data.pluginMessage;
+        if (!msg) return;
+
+        if (msg.type === "progress-update") {
+          document.getElementById("loadingStatus").textContent = msg.text;
+          return;
+        }
+
+        if (msg.type === "no-selection" || msg.type === "no-frames") {
+          loadingEl.style.display = "none";
+          noselEl.style.display = "block";
+          return;
+        }
+
+        if (msg.type === "frame-data") {
+          frameImages.push({
+            name: msg.name,
+            width: msg.width,
+            height: msg.height,
+            dataUrl: bytesToDataUrl(msg.imageData, msg.format || "png"),
+            format: msg.format || "png",
+          });
+          document.getElementById("loadingStatus").textContent =
+            `Received frame ${frameImages.length}/${msg.total}`;
+          return;
+        }
+
+        if (msg.type === "frames-exported") {
+          loadingEl.style.display = "none";
+          mainEl.style.display = "block";
+
+          filenameEl.value = msg.suggestedName || "export";
+
+          // Select all by default
+          selectedIndices = new Set(frameImages.map((_, i) => i));
+
+          renderGrid();
+          updateInfo();
+        }
+      };
+
+      function renderGrid() {
+        gridEl.innerHTML = "";
+        frameImages.forEach((frame, i) => {
+          const div = document.createElement("div");
+          div.className =
+            "preview-item" + (selectedIndices.has(i) ? " selected" : "");
+          div.innerHTML = `
+            <span class="badge">${i + 1}</span>
+            <img src="${frame.dataUrl}" />
+            <div class="frame-name" title="${frame.name}">${frame.name}</div>
+          `;
+          div.onclick = () => {
+            if (selectedIndices.has(i)) {
+              selectedIndices.delete(i);
+            } else {
+              selectedIndices.add(i);
+            }
+            div.classList.toggle("selected");
+            updateInfo();
+          };
+          gridEl.appendChild(div);
+        });
+      }
+
+      function updateInfo() {
+        infoEl.textContent = `${selectedIndices.size} of ${frameImages.length} frames selected`;
+        exportBtn.disabled = selectedIndices.size === 0;
+        estimateAllSizes();
+      }
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      // Estimate PDF size for a given quality by converting one selected frame
+      async function estimateSizeForQuality(q) {
+        const selected = [...selectedIndices].sort((a, b) => a - b);
+        if (selected.length === 0) return 0;
+
+        let totalBytes = 0;
+        const sampled = selected.slice(0, Math.min(3, selected.length));
+
+        for (const idx of sampled) {
+          const frame = frameImages[idx];
+          if (q >= 1) {
+            // Lossless: use original PNG size
+            const base64 = frame.dataUrl.split(",")[1];
+            totalBytes += Math.floor(base64.length * 0.75);
+          } else {
+            const jpgDataUrl = await pngToJpg(frame.dataUrl, q);
+            const base64 = jpgDataUrl.split(",")[1];
+            totalBytes += Math.floor(base64.length * 0.75);
+          }
+        }
+
+        if (sampled.length < selected.length) {
+          totalBytes = Math.round(
+            (totalBytes / sampled.length) * selected.length
+          );
+        }
+
+        totalBytes += selected.length * 1024;
+        return totalBytes;
+      }
+
+      async function estimateAllSizes() {
+        if (frameImages.length === 0 || selectedIndices.size === 0) return;
+
+        const qualities = [
+          { q: 0.5, id: "size-low" },
+          { q: 0.7, id: "size-medium" },
+          { q: 0.85, id: "size-high" },
+          { q: 0.95, id: "size-max" },
+          { q: 1, id: "size-lossless" },
+        ];
+
+        // Show calculating
+        for (const { id } of qualities) {
+          document.getElementById(id).textContent = "calc...";
+        }
+
+        for (const { q, id } of qualities) {
+          const bytes = await estimateSizeForQuality(q);
+          sizeCache[q] = bytes;
+          document.getElementById(id).textContent = "~" + formatSize(bytes);
+        }
+      }
+
+      // Quality button clicks
+      document.getElementById("qualityOptions").onclick = (e) => {
+        const btn = e.target.closest(".quality-btn");
+        if (!btn) return;
+        document
+          .querySelectorAll(".quality-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentQuality = parseFloat(btn.dataset.quality);
+      };
+
+      // Export
+      exportBtn.onclick = async () => {
+        const name = filenameEl.value.trim() || "export";
+        const selected = [...selectedIndices].sort((a, b) => a - b);
+
+        if (selected.length === 0) return;
+
+        exportBtn.disabled = true;
+        exportBtn.textContent = "Generating...";
+        progressEl.style.display = "block";
+
+        try {
+          const pdf = new SimplePDF();
+
+          for (let idx = 0; idx < selected.length; idx++) {
+            const frame = frameImages[selected[idx]];
+            // Convert to JPG for PDF embedding at selected quality
+            let jpgDataUrl;
+            if (currentQuality >= 1) {
+              // Lossless: convert PNG to JPG at maximum quality (1.0)
+              jpgDataUrl = await pngToJpg(frame.dataUrl, 1.0);
+            } else {
+              jpgDataUrl = await pngToJpg(frame.dataUrl, currentQuality);
+            }
+            pdf.addPage(jpgDataUrl, frame.width, frame.height, false);
+            progressBar.style.width = `${((idx + 1) / selected.length) * 100}%`;
+            // Yield to UI
+            await new Promise((r) => setTimeout(r, 10));
+          }
+
+          const pdfBytes = pdf.generateBinary();
+
+          // Download
+          const blob = new Blob([pdfBytes], { type: "application/pdf" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${name}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+
+          const finalSize = formatSize(pdfBytes.length);
+
+          // Done
+          setTimeout(() => {
+            parent.postMessage(
+              {
+                pluginMessage: {
+                  type: "done",
+                  message: `Exported ${selected.length} frames to ${name}.pdf (${finalSize})`,
+                },
+              },
+              "*"
+            );
+          }, 500);
+        } catch (err) {
+          console.error(err);
+          exportBtn.textContent = "Error! Retry";
+          exportBtn.disabled = false;
+          progressEl.style.display = "none";
+        }
+      };
+
+      cancelBtn.onclick = () => {
+        parent.postMessage({ pluginMessage: { type: "cancel" } }, "*");
+      };
+
+      refreshBtn.onclick = () => {
+        loadingEl.style.display = "block";
+        mainEl.style.display = "none";
+        frameImages = [];
+        selectedIndices = new Set();
+        parent.postMessage({ pluginMessage: { type: "export-frames" } }, "*");
+      };
+
+      retryBtn.onclick = () => {
+        noselEl.style.display = "none";
+        loadingEl.style.display = "block";
+        frameImages = [];
+        selectedIndices = new Set();
+        parent.postMessage({ pluginMessage: { type: "export-frames" } }, "*");
+      };
+    </script>
+  </body>
+</html>

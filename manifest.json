@@ -1,0 +1,14 @@
+{
+  "name": "contant.io - Frames to PDF",
+  "id": "1605485455758369294",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"],
+  "capabilities": [],
+  "permissions": [],
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}
